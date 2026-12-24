@@ -160,24 +160,63 @@ article{scroll-margin-top:76px}
 footer{border-top:1px solid var(--line);text-align:center;padding:26px 22px 40px;color:var(--ink2);font-size:1rem}
 footer .fa{font-family:var(--sans);letter-spacing:.22em;text-transform:uppercase;font-size:.8rem;color:var(--ink)}
 @media print{.bar,#progress,.cover-btns{display:none} .pieza{break-inside:avoid}}
-/* Reacciones y comentarios, estilo Facebook/Instagram */
-.social{margin-top:28px}
-.social-q{font-family:var(--sans);font-size:.8rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);margin:0 0 12px}
-.reacciones{display:flex;gap:10px;flex-wrap:wrap}
-.reaccion{display:inline-flex;align-items:center;gap:8px;min-height:50px;padding:10px 18px;border-radius:999px;
-  border:1px solid var(--line);background:var(--card);color:var(--ink);font-family:var(--sans);
-  font-size:1.25rem;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.reaccion .re{display:inline-block;transform-origin:center;transition:transform .18s ease}
-.reaccion:hover .re,.reaccion:focus-visible .re{transform:scale(1.35) translateY(-3px)}
-.reaccion .rc{font-size:.98rem;font-weight:700;color:var(--ink2);min-width:1ch}
-.reaccion[aria-pressed="true"]{border-color:var(--amber2);background:color-mix(in srgb,var(--amber2) 22%,var(--card))}
-.reaccion[aria-pressed="true"] .re{transform:scale(1.18)}
-.reaccion[aria-pressed="true"] .rc{color:var(--ink)}
-.reaccion:disabled{opacity:.55;cursor:default}
+/* Barra profesional estilo Facebook: iconos de línea y números al lado */
+.social{margin-top:26px;font-family:var(--sans)}
+.barra-zona{position:relative}
+.barra{display:flex;align-items:center;gap:2px;padding:4px 0;
+  border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.barra-btn{display:inline-flex;align-items:center;gap:7px;min-height:48px;min-width:48px;
+  padding:8px 10px;border:0;border-radius:10px;background:none;color:var(--ink);
+  font-family:var(--sans);font-size:1.02rem;font-weight:600;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.barra-btn:active{background:var(--bg2)}
+@media(hover:hover){.barra-btn:hover{background:var(--bg2)}}
+.barra-btn svg{width:27px;height:27px;flex:0 0 auto;fill:none;stroke:currentColor;
+  stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transform-origin:center}
+.barra-n{min-width:1ch;font-variant-numeric:tabular-nums}
+.barra-like.activo svg{fill:currentColor}
+.barra-like.r-corazon{color:#e0245e}
+.barra-like.r-aplauso{color:#c47a10}
+.barra-like.r-triste{color:#6d7f9c}
+.barra-like.r-fuego{color:#e85d04}
+@media (prefers-color-scheme:dark){
+  .barra-like.r-aplauso{color:#f0b35c}
+  .barra-like.r-triste{color:#9db1cc}}
+.barra-flecha{min-width:36px;padding:8px 4px;margin-left:-8px;color:var(--ink2)}
+.barra-flecha svg{width:18px;height:18px;transition:transform .18s ease}
+.barra-flecha[aria-expanded="true"] svg{transform:rotate(180deg)}
+.barra-guardar{margin-left:auto}
+.barra-guardar.activo{color:var(--amber)}
+.barra-guardar.activo svg{fill:currentColor}
+@keyframes barra-pop{
+  0%{transform:scale(1)}40%{transform:scale(1.45) rotate(-6deg)}100%{transform:scale(1)}}
+.barra-btn.pop svg{animation:barra-pop .45s ease}
+/* Reacciones flotantes al mantener tocado «Me gusta», como Facebook */
+.flotantes{position:absolute;left:0;bottom:calc(100% + 6px);z-index:6;display:flex;gap:2px;
+  padding:8px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);
+  box-shadow:0 12px 32px rgba(20,12,4,.28);animation:flotantes-in .18s ease}
+.flotantes[hidden]{display:none}
+@keyframes flotantes-in{from{opacity:0;transform:translateY(8px) scale(.95)}to{opacity:1;transform:none}}
+.flotante{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:56px;min-height:56px;
+  padding:6px 4px;border:0;border-radius:999px;background:none;cursor:pointer;font-family:var(--sans);
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.flotante .re{display:inline-block;font-size:1.85rem;line-height:1.15;transform-origin:center;
+  transition:transform .16s ease}
+.flotante:hover .re,.flotante:focus-visible .re,.flotante:active .re{transform:scale(1.4) translateY(-4px)}
+.flotante .rc{font-size:.78rem;font-weight:700;color:var(--ink2);font-variant-numeric:tabular-nums}
+.flotante[aria-pressed="true"]{background:color-mix(in srgb,var(--amber2) 24%,var(--card))}
+.flotante[aria-pressed="true"] .rc{color:var(--ink)}
 @keyframes reaccion-pop{
   0%{transform:scale(1)}35%{transform:scale(1.9) translateY(-8px) rotate(-6deg)}
-  60%{transform:scale(1.45) translateY(-4px) rotate(4deg)}100%{transform:scale(1.18)}}
-.reaccion.pop .re{animation:reaccion-pop .55s ease}
+  60%{transform:scale(1.45) translateY(-4px) rotate(4deg)}100%{transform:scale(1)}}
+.flotante.pop .re{animation:reaccion-pop .55s ease}
+/* Guardados en el índice */
+.idx-guardados{border:1px solid var(--line);border-radius:16px;background:var(--card);overflow:hidden}
+.idx-guardados .idx-list{border-top:0}
+.idx-guardados .n{display:inline-flex;align-items:center}
+.idx-guardados .n svg{width:17px;height:17px;fill:var(--amber);stroke:var(--amber);
+  stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 /* Doble toque en la imagen del poema: corazón grande, como Instagram */
 .pieza-img{position:relative;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none}
 .corazon-grande{position:absolute;left:50%;top:50%;z-index:2;pointer-events:none;
@@ -189,7 +228,8 @@ footer .fa{font-family:var(--sans);letter-spacing:.22em;text-transform:uppercase
   45%{transform:translate(-50%,-50%) scale(.95);opacity:1}
   65%{transform:translate(-50%,-50%) scale(1.05);opacity:1}
   100%{transform:translate(-50%,-62%) scale(1.05);opacity:0}}
-.comentarios{margin-top:30px}
+.comentarios{margin-top:22px}
+.comentarios[hidden]{display:none}
 .comentarios h4{font-family:var(--disp);font-size:1.5rem;font-weight:700;margin:0 0 14px}
 .comentarios h4 span{color:var(--amber)}
 .com-lista{list-style:none;margin:0 0 20px;padding:0}
@@ -219,8 +259,8 @@ footer .fa{font-family:var(--sans);letter-spacing:.22em;text-transform:uppercase
 .com-btn:disabled{opacity:.45;cursor:default}
 .com-estado{font-family:var(--sans);font-size:.92rem;color:var(--ink2);margin:0;min-height:1.2em}
 @media (prefers-reduced-motion:reduce){
-  .reaccion .re{transition:none}
-  .reaccion.pop .re,.com-like.pop .cl,.corazon-grande{animation-duration:.01s}}
+  .flotante .re,.barra-flecha svg{transition:none}
+  .flotante.pop .re,.barra-btn.pop svg,.flotantes,.com-like.pop .cl,.corazon-grande{animation-duration:.01s}}
 @media print{.social{display:none}}
 
 /* Estadísticas (solo con #estadisticas, sin enlace visible) */
@@ -1331,28 +1371,147 @@ compañía.</p>
     return f.toLocaleDateString('es',{day:'numeric',month:'short',year:'numeric'});
   }
 
+  /* Iconos de línea de la barra, como los de Facebook */
+  var ICONOS={
+    pulgar:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11v9"/><path d="M7 11l4.2-7.3c.3-.5 1-.7 1.5-.4.9.5 1.3 1.5 1.1 2.6L13.2 9H20a2 2 0 0 1 2 2.4l-1.2 7A2 2 0 0 1 18.8 20H9a2 2 0 0 1-2-2"/><path d="M2.5 11h4.5v11H4a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 4 11Z"/></svg>',
+    comentario:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5Z"/></svg>',
+    compartir:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5.5 20 12l-7 6.5v-4C7 14.5 4.5 16 3 19c0-6 3.5-9.5 10-10V5.5Z"/></svg>',
+    guardar:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16Z"/></svg>',
+    flecha:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>'
+  };
+  function iconoBtn(clase,icono,etiqueta){
+    var b=el('button',clase);b.type='button';b.innerHTML=icono;
+    b.setAttribute('aria-label',etiqueta);return b;
+  }
+  /* Poemas guardados con el marcador, en este teléfono */
+  function leerGuardados(){
+    try{var g=JSON.parse(localStorage.getItem('libro-guardados'));return Array.isArray(g)?g:[];}
+    catch(e){return[];}
+  }
+  function esGuardado(id){return leerGuardados().indexOf(id)>=0;}
+  function alternarGuardado(id){
+    var g=leerGuardados();var i=g.indexOf(id);
+    if(i>=0)g.splice(i,1);else g.push(id);
+    try{localStorage.setItem('libro-guardados',JSON.stringify(g));}catch(e){}
+    pintarGuardados();
+    return i<0;
+  }
+  var cajaGuardados=null;
+  function pintarGuardados(){
+    var indice=document.getElementById('indice');if(!indice)return;
+    var g=leerGuardados().filter(function(id){return document.getElementById(id);});
+    if(!g.length){if(cajaGuardados){cajaGuardados.remove();cajaGuardados=null;}return;}
+    if(!cajaGuardados){
+      cajaGuardados=el('div');
+      var vol1=indice.querySelector('.idx-vol');
+      indice.insertBefore(cajaGuardados,vol1);
+    }
+    cajaGuardados.innerHTML='';
+    cajaGuardados.appendChild(el('h3','idx-vol','Guardados'));
+    var caja=el('div','idx-guardados');
+    var lista=el('ol','idx-list');
+    g.forEach(function(id){
+      var art=document.getElementById(id);
+      var titulo=(art.querySelector('.pieza-t')||{}).textContent||id;
+      var li=el('li');var a=el('a');a.href='#'+id;
+      var n=el('span','n');n.innerHTML=ICONOS.guardar;n.setAttribute('aria-hidden','true');
+      a.appendChild(n);a.appendChild(document.createTextNode(titulo));
+      li.appendChild(a);lista.appendChild(li);
+    });
+    caja.appendChild(lista);cajaGuardados.appendChild(caja);
+  }
+
   function montar(art){
     var id=art.id; if(!id)return;
     var sinopsis=art.querySelector('.sinopsis'); if(!sinopsis)return;
     var titulo=(art.querySelector('.pieza-t')||{}).textContent||id;
 
     var social=el('div','social');
-    social.appendChild(el('p','social-q','\u00BFQu\u00E9 te dej\u00F3 este poema?'));
-    var fila=el('div','reacciones');
-    var botones={},conteos={};
     var mia=leer(id);
+    /* Barra profesional: Me gusta, comentarios, compartir, guardar */
+    var zona=el('div','barra-zona');
+    var barra=el('div','barra');
+    barra.setAttribute('role','group');
+    barra.setAttribute('aria-label','Reacciones a \u00AB'+titulo+'\u00BB');
+    var btnLike=iconoBtn('barra-btn barra-like',ICONOS.pulgar,'Me gusta \u00AB'+titulo+'\u00BB');
+    var nLike=el('span','barra-n','\u00B7');btnLike.appendChild(nLike);
+    var btnFlecha=iconoBtn('barra-btn barra-flecha',ICONOS.flecha,
+      'Ver reacciones para \u00AB'+titulo+'\u00BB');
+    btnFlecha.setAttribute('aria-expanded','false');
+    var btnCom=iconoBtn('barra-btn barra-com',ICONOS.comentario,'Comentar \u00AB'+titulo+'\u00BB');
+    btnCom.setAttribute('aria-expanded','false');
+    var nCom=el('span','barra-n','\u00B7');btnCom.appendChild(nCom);
+    var btnCompartir=iconoBtn('barra-btn barra-compartir',ICONOS.compartir,
+      'Compartir \u00AB'+titulo+'\u00BB');
+    var nCompartir=el('span','barra-n','\u00B7');btnCompartir.appendChild(nCompartir);
+    var btnGuardar=iconoBtn('barra-btn barra-guardar',ICONOS.guardar,
+      'Guardar \u00AB'+titulo+'\u00BB');
+    btnGuardar.setAttribute('aria-pressed',esGuardado(id)?'true':'false');
+    if(esGuardado(id))btnGuardar.classList.add('activo');
+    barra.appendChild(btnLike);barra.appendChild(btnFlecha);
+    barra.appendChild(btnCom);barra.appendChild(btnCompartir);
+    barra.appendChild(btnGuardar);
+    zona.appendChild(barra);
+    /* Fila flotante de reacciones, como Facebook */
+    var flotantes=el('div','flotantes');flotantes.hidden=true;
+    flotantes.setAttribute('role','group');
+    flotantes.setAttribute('aria-label','Reacciona a \u00AB'+titulo+'\u00BB');
+    var botones={},conteos={};
     REACCIONES.forEach(function(r){
-      var b=el('button','reaccion');b.type='button';
+      var b=el('button','flotante');b.type='button';
       b.setAttribute('aria-pressed',mia&&mia.r===r[0]?'true':'false');
       b.setAttribute('aria-label',r[2]+' en \u00AB'+titulo+'\u00BB');
       b.appendChild(el('span','re',r[1]));
       var c=el('span','rc','\u00B7');b.appendChild(c);
-      botones[r[0]]=b;conteos[r[0]]=c;fila.appendChild(b);
-      b.addEventListener('click',function(){reaccionar(r[0]);});
+      botones[r[0]]=b;conteos[r[0]]=c;flotantes.appendChild(b);
+      b.addEventListener('click',function(){reaccionar(r[0]);mostrarFlotantes(false);});
     });
-    social.appendChild(fila);
+    zona.appendChild(flotantes);
+    social.appendChild(zona);
+    function alTocarFuera(ev){if(!zona.contains(ev.target))mostrarFlotantes(false);}
+    function mostrarFlotantes(ver){
+      flotantes.hidden=!ver;
+      btnFlecha.setAttribute('aria-expanded',ver?'true':'false');
+      if(ver)document.addEventListener('pointerdown',alTocarFuera);
+      else document.removeEventListener('pointerdown',alTocarFuera);
+    }
+    btnFlecha.addEventListener('click',function(){mostrarFlotantes(flotantes.hidden);});
+    /* Tocar «Me gusta» registra coraz\u00F3n; mantener tocado abre las reacciones */
+    var temporizador=null,mantuvo=false;
+    btnLike.addEventListener('pointerdown',function(){
+      mantuvo=false;
+      temporizador=setTimeout(function(){
+        mantuvo=true;mostrarFlotantes(true);
+        if(navigator.vibrate)navigator.vibrate(10);
+      },450);
+    });
+    ['pointerup','pointerleave','pointercancel'].forEach(function(tipo){
+      btnLike.addEventListener(tipo,function(){clearTimeout(temporizador);});
+    });
+    btnLike.addEventListener('contextmenu',function(ev){ev.preventDefault();});
+    btnLike.addEventListener('click',function(){
+      if(mantuvo){mantuvo=false;return;}
+      if(!mia||mia.r!=='corazon')reaccionar('corazon');
+      else animar(btnLike);
+    });
+    if(window.matchMedia&&matchMedia('(hover:hover)').matches){
+      var hoverTimer=null;
+      zona.addEventListener('mouseenter',function(){
+        hoverTimer=setTimeout(function(){mostrarFlotantes(true);},500);
+      });
+      zona.addEventListener('mouseleave',function(){
+        clearTimeout(hoverTimer);mostrarFlotantes(false);
+      });
+    }
+    btnGuardar.addEventListener('click',function(){
+      mostrarFlotantes(false);
+      var guardado=alternarGuardado(id);
+      btnGuardar.classList.toggle('activo',guardado);
+      btnGuardar.setAttribute('aria-pressed',guardado?'true':'false');
+      animar(btnGuardar);
+    });
 
-    var caja=el('div','comentarios');
+    var caja=el('div','comentarios');caja.hidden=true;
     var h=el('h4',null,'Comentarios ');var hN=el('span',null,'');h.appendChild(hN);caja.appendChild(h);
     var lista=el('ul','com-lista');caja.appendChild(lista);
     var vacio=el('p','com-vacio','Todav\u00EDa no hay comentarios. S\u00E9 la primera persona en dejar uno.');
@@ -1372,11 +1531,33 @@ compañía.</p>
     caja.appendChild(form);
     social.appendChild(caja);
     sinopsis.parentNode.insertBefore(social,sinopsis.nextSibling);
+    /* Tocar comentar despliega los comentarios y enfoca la caja */
+    btnCom.addEventListener('click',function(){
+      mostrarFlotantes(false);
+      var abrir=caja.hidden;
+      caja.hidden=!abrir;
+      btnCom.setAttribute('aria-expanded',abrir?'true':'false');
+      if(abrir){
+        cargar();
+        setTimeout(function(){inTexto.focus();},60);
+      }
+    });
+    btnCompartir.addEventListener('click',function(){mostrarFlotantes(false);compartirPoema();});
 
     var cargado=false,totalCom=0;
     var likesPorComentario={};
+    var mapaActual=null,compartidos=null;
     function pintarConteos(mapa){
-      REACCIONES.forEach(function(r){conteos[r[0]].textContent=mapa[r[0]]||0;});
+      mapaActual=mapa;
+      var total=0;
+      REACCIONES.forEach(function(r){
+        conteos[r[0]].textContent=mapa[r[0]]||0;
+        total+=mapa[r[0]]||0;
+      });
+      nLike.textContent=total;
+    }
+    function pintarCompartidos(n){
+      compartidos=n;nCompartir.textContent=n;
     }
     function pintarComentario(c,alPrincipio){
       var nombre=(c.nombre||'').trim()||'An\u00F3nimo';
@@ -1468,15 +1649,19 @@ compañía.</p>
       if(cargado)return;cargado=true;
       pedir('libro_reacciones?poema=eq.'+encodeURIComponent(id)+'&select=reaccion&order=id.asc')
         .then(function(filas){
-          var ultima={},mapa={};
+          var ultima={},mapa={},tokensCompartido={};
           (filas||[]).forEach(function(f,i){
             var partes=String(f.reaccion||'').split(':');
+            if(partes[0]==='compartido'){
+              tokensCompartido[partes[1]||('fila'+i)]=true;return;
+            }
             ultima[partes[1]||('fila'+i)]=partes[0];
           });
           for(var t in ultima)mapa[ultima[t]]=(mapa[ultima[t]]||0)+1;
           pintarConteos(mapa);
+          pintarCompartidos(Object.keys(tokensCompartido).length);
         })
-        .catch(function(){pintarConteos({});});
+        .catch(function(){pintarConteos({});pintarCompartidos(0);});
       fetch(SB+'libro_comentarios?poema=eq.'+encodeURIComponent(id)+'&select=id,nombre,comentario,creado&order=creado.desc&limit=100',
         {headers:cab({'Prefer':'count=exact'})})
         .then(function(r){
@@ -1488,23 +1673,28 @@ compañía.</p>
         .then(function(res){
           var filas=res.filas||[];totalCom=res.total==null?filas.length:res.total;
           hN.textContent=totalCom?'('+totalCom+')':'';
+          nCom.textContent=totalCom;
           vacio.hidden=totalCom>0;
           filas.forEach(function(c){pintarComentario(c,false);});
           cargarLikes(filas);
         })
-        .catch(function(){vacio.hidden=false;});
+        .catch(function(){vacio.hidden=false;nCom.textContent=0;});
     }
     function marcar(){
       REACCIONES.forEach(function(r){
         botones[r[0]].setAttribute('aria-pressed',mia&&mia.r===r[0]?'true':'false');
       });
+      btnLike.className='barra-btn barra-like'+(mia?' activo r-'+mia.r:'');
+      btnLike.setAttribute('aria-pressed',mia?'true':'false');
     }
+    marcar();
     function sumar(clave,delta){
-      var n=parseInt(conteos[clave].textContent,10);
-      if(!isNaN(n))conteos[clave].textContent=Math.max(0,n+delta);
+      if(!mapaActual)return;
+      mapaActual[clave]=Math.max(0,(mapaActual[clave]||0)+delta);
+      pintarConteos(mapaActual);
     }
     function reaccionar(clave){
-      animar(botones[clave]);
+      animar(btnLike);animar(botones[clave]);
       if(mia&&mia.r===clave)return;
       var anterior=mia;
       mia={r:clave,id:anterior?anterior.id:null};
@@ -1518,6 +1708,36 @@ compañía.</p>
         headers:{'Content-Type':'application/json','Prefer':'return=minimal'},
         body:JSON.stringify({poema:id,reaccion:clave+':'+miToken()})})
         .catch(deshacer);
+    }
+    /* Compartir: hoja del teléfono si existe; si no, WhatsApp.
+       Se cuenta una vez por persona en libro_reacciones. */
+    function registrarCompartido(){
+      var ya=false;
+      try{ya=localStorage.getItem('libro-compartido-'+id)==='1';}catch(e){}
+      if(ya)return;
+      try{localStorage.setItem('libro-compartido-'+id,'1');}catch(e){}
+      if(compartidos!=null)pintarCompartidos(compartidos+1);
+      pedir('libro_reacciones',{method:'POST',
+        headers:{'Content-Type':'application/json','Prefer':'return=minimal'},
+        body:JSON.stringify({poema:id,reaccion:'compartido:'+miToken()})})
+        .catch(function(){
+          try{localStorage.removeItem('libro-compartido-'+id);}catch(e){}
+          if(compartidos!=null)pintarCompartidos(Math.max(0,compartidos-1));
+        });
+    }
+    function compartirPoema(){
+      animar(btnCompartir);
+      var url='https://lo-cotidiano-tiene-filo.vercel.app/#'+id;
+      var texto='Lee \u00AB'+titulo+'\u00BB en Lo cotidiano tiene filo: '+url;
+      if(navigator.share){
+        navigator.share({title:titulo+' \u2014 Lo cotidiano tiene filo',
+          text:'Lee \u00AB'+titulo+'\u00BB en Lo cotidiano tiene filo',url:url})
+          .then(registrarCompartido)
+          .catch(function(){});
+      }else{
+        registrarCompartido();
+        window.open('https://wa.me/?text='+encodeURIComponent(texto),'_blank','noopener');
+      }
     }
     /* Doble toque en la imagen: corazón grande y reacción «Me encanta» */
     var figura=art.querySelector('.pieza-img');
@@ -1534,7 +1754,7 @@ compañía.</p>
         figura.appendChild(grande);
         setTimeout(function(){grande.remove();},950);
         if(!mia||mia.r!=='corazon')reaccionar('corazon');
-        else animar(botones.corazon);
+        else animar(btnLike);
       });
     }
     form.addEventListener('submit',function(ev){
@@ -1548,7 +1768,7 @@ compañía.</p>
         .then(function(filas){
           var c=(filas&&filas[0])||{nombre:nombre,comentario:texto,creado:new Date().toISOString()};
           pintarComentario(c,true);
-          totalCom++;hN.textContent='('+totalCom+')';vacio.hidden=true;
+          totalCom++;hN.textContent='('+totalCom+')';nCom.textContent=totalCom;vacio.hidden=true;
           inTexto.value='';estado.textContent='Gracias por tu comentario.';
         })
         .catch(function(){estado.textContent='No se pudo enviar. Revisa tu conexi\u00F3n e int\u00E9ntalo otra vez.';})
@@ -1565,6 +1785,7 @@ compañía.</p>
 
   var piezas=document.querySelectorAll('article.pieza');
   for(var i=0;i<piezas.length;i++)montar(piezas[i]);
+  pintarGuardados();
 
   /* Visitas y poemas m\u00E1s le\u00EDdos. Nunca bloquean la lectura si algo falla.
      La p\u00E1gina de estad\u00EDsticas se abre con #estadisticas, sin enlace visible,
@@ -1695,6 +1916,7 @@ compañía.</p>
            «comentario:<id>»; no cuentan como reacciones a poemas. */
         if(!f.poema||f.poema==='__prueba__'||f.poema.indexOf('comentario:')===0)return;
         var partes=String(f.reaccion||'').split(':');
+        if(partes[0]==='compartido')return;
         ultima[f.poema+'|'+(partes[1]||('fila'+i))]=partes[0];
       });
       document.getElementById('est-visitas').textContent=visitas.toLocaleString('es-MX');
