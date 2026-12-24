@@ -1431,27 +1431,51 @@ compañía.</p>
     });
   }
   /* Sesión del autor (Supabase Auth) para proteger las estadísticas.
-     Al volver del enlace del correo, el token llega en el hash: se guarda
-     en este teléfono y el hash queda limpio en #estadisticas. */
+     Al volver del enlace del correo, los tokens llegan en el hash
+     (#access_token=…): se capturan ANTES de cualquier enrutado, se
+     guardan en este teléfono y la URL queda limpia en #estadisticas.
+     El enlace se pide con redirect_to …/?autor=1 (sin hash), porque
+     con #estadisticas Supabase pegaba los tokens tras ese hash
+     (#estadisticas#access_token=…) y se perdían. Aun así, el análisis
+     acepta esa forma vieja, errores en hash o query y ?code= (PKCE). */
   var AUTH=SB.replace('/rest/v1/','/auth/v1/');
   var CORREOS_AUTOR=['caleromaynor7@gmail.com','urcymartinez@gmail.com'];
-  var sesion=null,errorAcceso='';
+  var sesion=null,errorAcceso='',entrando=false,codigoPKCE=null;
   try{sesion=JSON.parse(localStorage.getItem('libro-sesion'));}catch(e){}
-  if(location.hash.indexOf('access_token=')>=0||location.hash.indexOf('error=')>=0){
-    var params={};
-    location.hash.slice(1).split('&').forEach(function(par){
+  function analizarPares(texto,params){
+    texto.replace(/^#+/,'').replace(/#/g,'&').split('&').forEach(function(par){
       var i=par.indexOf('=');
-      if(i>0)params[par.slice(0,i)]=decodeURIComponent(par.slice(i+1).replace(/\+/g,' '));
+      if(i>0){
+        try{params[par.slice(0,i)]=decodeURIComponent(par.slice(i+1).replace(/\+/g,' '));}
+        catch(e){params[par.slice(0,i)]=par.slice(i+1);}
+      }
     });
+    return params;
+  }
+  (function capturarEnlace(){
+    var params={};
+    analizarPares(location.search.slice(1),params);
+    analizarPares(location.hash.slice(1),params);
+    var esEnlace=params.access_token||params.error||params.error_description
+      ||params.code||params.autor==='1';
+    if(!esEnlace)return;
     if(params.access_token){
       sesion={access_token:params.access_token,refresh_token:params.refresh_token||null};
-      try{localStorage.setItem('libro-sesion',JSON.stringify(sesion));}catch(e){}
-    }else if(params.error){
-      errorAcceso='Ese enlace ya no sirve. Pide uno nuevo aquí abajo.';
+      entrando=true;
+      try{
+        localStorage.setItem('libro-sesion',JSON.stringify(sesion));
+        localStorage.setItem('autor','1');
+      }catch(e){}
+    }else if(params.code){
+      codigoPKCE=params.code;entrando=true;
+    }else if(params.error||params.error_description){
+      var detalle=(params.error_description||params.error||'').trim();
+      errorAcceso='Ese enlace ya no sirve'+(detalle?' ('+detalle+')':'')
+        +'. Pide uno nuevo aquí abajo.';
     }
-    try{history.replaceState(null,'','#estadisticas');}
+    try{history.replaceState(null,'',location.pathname+'#estadisticas');}
     catch(e){location.hash='#estadisticas';}
-  }
+  })();
   function guardarSesion(s){
     sesion=s;
     try{
@@ -2233,13 +2257,22 @@ compañía.</p>
     cajaAcceso.hidden=false;
     btnSalirAcceso.hidden=!(sesion&&sesion.access_token);
     estadoAcceso.textContent=mensaje||'';
+    /* El correo solo se rellena en el teléfono del autor (autor=1),
+       nunca para un visitante que llegue a #estadisticas. */
+    var campoCorreo=document.getElementById('est-correo');
+    if(campoCorreo&&!campoCorreo.value&&esAutor())campoCorreo.value=CORREOS_AUTOR[0];
   }
   function renovarSesion(){
     if(!sesion||!sesion.refresh_token)return Promise.reject(new Error('sin-refresh'));
     return fetch(AUTH+'token?grant_type=refresh_token',{method:'POST',
       headers:{'apikey':KEY,'Content-Type':'application/json'},
       body:JSON.stringify({refresh_token:sesion.refresh_token})})
-      .then(function(r){if(!r.ok)throw new Error('401');return r.json();})
+      .then(function(r){
+        if(!r.ok)return r.json().catch(function(){return {};}).then(function(d){
+          throw new Error('sesion-vencida: '+detalleError(r.status,d));
+        });
+        return r.json();
+      })
       .then(function(s){
         guardarSesion({access_token:s.access_token,
           refresh_token:s.refresh_token||sesion.refresh_token});
@@ -2251,35 +2284,84 @@ compañía.</p>
         if(r.status===401&&!reintentado){
           return renovarSesion().then(function(){return comprobarSesion(true);});
         }
-        if(!r.ok)throw new Error(r.status);
+        if(!r.ok){
+          return r.json().catch(function(){return {};}).then(function(d){
+            throw new Error(detalleError(r.status,d));
+          });
+        }
         return r.json();
+      });
+  }
+  function detalleError(estado,datos){
+    var d=datos&&(datos.msg||datos.message||datos.error_description||datos.error);
+    return 'error '+estado+(d?': '+d:'');
+  }
+  function intercambiarCodigo(){
+    var verificador=null;
+    try{verificador=localStorage.getItem('libro-code-verifier');}catch(e){}
+    if(!verificador)return Promise.reject(new Error('sin-verificador'));
+    return fetch(AUTH+'token?grant_type=pkce',{method:'POST',
+      headers:{'apikey':KEY,'Content-Type':'application/json'},
+      body:JSON.stringify({auth_code:codigoPKCE,code_verifier:verificador})})
+      .then(function(r){
+        if(!r.ok)return r.json().catch(function(){return {};}).then(function(d){
+          throw new Error(detalleError(r.status,d));
+        });
+        return r.json();
+      })
+      .then(function(s){
+        guardarSesion({access_token:s.access_token,
+          refresh_token:s.refresh_token||null});
+        try{localStorage.removeItem('libro-code-verifier');}catch(e){}
       });
   }
   var comprobando=false;
   function revisarSesion(){
+    if(codigoPKCE){
+      if(comprobando)return;comprobando=true;
+      mostrarAcceso('Entrando…');
+      intercambiarCodigo().then(function(){
+        codigoPKCE=null;comprobando=false;revisarSesion();
+      }).catch(function(err){
+        codigoPKCE=null;comprobando=false;entrando=false;
+        var motivo=String((err&&err.message)||err);
+        mostrarAcceso(motivo==='sin-verificador'
+          ?'Ese enlace se abrió en otro navegador y no pude completar la entrada. Pide un enlace nuevo aquí abajo.'
+          :'No se pudo entrar con ese enlace ('+motivo+'). Pide uno nuevo aquí abajo.');
+      });
+      return;
+    }
     if(!sesion||!sesion.access_token){
-      mostrarAcceso(errorAcceso);errorAcceso='';return;
+      mostrarAcceso(errorAcceso);errorAcceso='';entrando=false;return;
     }
     if(comprobando)return;comprobando=true;
-    mostrarAcceso('Comprobando tu sesión…');
+    mostrarAcceso(entrando?'Entrando…':'Comprobando tu sesión…');
     comprobarSesion(false).then(function(usuario){
       var correo=((usuario&&usuario.email)||'').toLowerCase();
       if(CORREOS_AUTOR.indexOf(correo)<0){
-        mostrarAcceso('Esta cuenta no es la del autor.');
+        entrando=false;
+        mostrarAcceso('Esta cuenta'+(correo?' ('+correo+')':'')+' no es la del autor.');
         return;
       }
+      errorAcceso='';entrando=false;
       autorVerificado=true;
       activarAutor();
       cajaAcceso.hidden=true;
       cajaDatos.hidden=false;
       cargarEstadisticas();
     }).catch(function(err){
-      if(String(err&&err.message)==='401'||String(err&&err.message)==='sin-refresh'){
-        guardarSesion(null);
-        mostrarAcceso('Tu sesión venció. Pide un enlace nuevo aquí abajo.');
-      }else{
-        mostrarAcceso('No se pudo comprobar tu sesión. Revisa tu conexión y vuelve a entrar a Estadísticas.');
-      }
+      var motivo=String((err&&err.message)||err);
+      var previo=errorAcceso;errorAcceso='';
+      var vencida=/error 401|error 403|sin-refresh|sesion-vencida/.test(motivo);
+      motivo=motivo.replace('sesion-vencida: ','');
+      if(vencida)guardarSesion(null);
+      var mensaje=entrando
+        ?'No se pudo entrar con ese enlace ('+motivo+'). Pide uno nuevo aquí abajo.'
+        :(vencida
+          ?'Tu sesión venció. Pide un enlace nuevo aquí abajo.'
+          :'No se pudo comprobar tu sesión ('+motivo+'). Revisa tu conexión y vuelve a entrar a Estadísticas.');
+      entrando=false;
+      mostrarAcceso((previo?previo+' ':'')+mensaje);
     }).then(function(){comprobando=false;});
   }
   document.getElementById('est-acceso-form').addEventListener('submit',function(ev){
@@ -2293,7 +2375,7 @@ compañía.</p>
     btn.disabled=true;
     estadoAcceso.textContent='Enviando el enlace…';
     fetch(AUTH+'otp?redirect_to='+encodeURIComponent(
-        'https://lo-cotidiano-tiene-filo.vercel.app/#estadisticas'),
+        'https://lo-cotidiano-tiene-filo.vercel.app/?autor=1'),
       {method:'POST',
        headers:{'apikey':KEY,'Content-Type':'application/json'},
        body:JSON.stringify({email:correo})})
