@@ -1463,7 +1463,7 @@ compañía.</p>
       sesion={access_token:params.access_token,refresh_token:params.refresh_token||null};
       entrando=true;
       try{
-        localStorage.setItem('libro-sesion',JSON.stringify(sesion));
+        guardarSesion(sesion);
         localStorage.setItem('autor','1');
       }catch(e){}
     }else if(params.code){
@@ -1476,7 +1476,27 @@ compañía.</p>
     try{history.replaceState(null,'',location.pathname+'#estadisticas');}
     catch(e){location.hash='#estadisticas';}
   })();
+  function expiracionSesion(s){
+    if(!s)return 0;
+    var exp=Number(s.expires_at)||0;
+    if(exp&&exp<100000000000)exp*=1000;
+    if(!exp&&s.expires_in)exp=Date.now()+Number(s.expires_in)*1000;
+    if(!exp&&s.access_token){
+      try{
+        var p=s.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
+        while(p.length%4)p+='=';
+        exp=(JSON.parse(atob(p)).exp||0)*1000;
+      }catch(e){}
+    }
+    return exp||0;
+  }
   function guardarSesion(s){
+    if(s&&s.access_token){
+      var exp=expiracionSesion(s);
+      s={access_token:s.access_token,
+        refresh_token:s.refresh_token||(sesion&&sesion.refresh_token)||'',
+        expires_at:exp||null};
+    }
     sesion=s;
     try{
       if(s)localStorage.setItem('libro-sesion',JSON.stringify(s));
@@ -2262,23 +2282,41 @@ compañía.</p>
     var campoCorreo=document.getElementById('est-correo');
     if(campoCorreo&&!campoCorreo.value&&esAutor())campoCorreo.value=CORREOS_AUTOR[0];
   }
+  var renovando=null;
   function renovarSesion(){
-    if(!sesion||!sesion.refresh_token)return Promise.reject(new Error('sin-refresh'));
-    return fetch(AUTH+'token?grant_type=refresh_token',{method:'POST',
+    if(renovando)return renovando;
+    if(!sesion||!sesion.refresh_token){
+      var e0=new Error('sin-refresh');e0.definitivo=true;return Promise.reject(e0);
+    }
+    var refreshUsado=sesion.refresh_token;
+    renovando=fetch(AUTH+'token?grant_type=refresh_token',{method:'POST',
       headers:{'apikey':KEY,'Content-Type':'application/json'},
-      body:JSON.stringify({refresh_token:sesion.refresh_token})})
+      body:JSON.stringify({refresh_token:refreshUsado})})
       .then(function(r){
-        if(!r.ok)return r.json().catch(function(){return {};}).then(function(d){
-          throw new Error('sesion-vencida: '+detalleError(r.status,d));
+        return r.json().catch(function(){return {};}).then(function(d){
+          if(!r.ok||!d||!d.access_token){
+            var detalle=detalleError(r.status,d);
+            var codigo=String((d&&(d.error_code||d.code||d.error))||'');
+            var err=new Error('sesion-vencida: '+detalle);
+            err.definitivo=/invalid_grant|refresh_token_not_found|refresh_token_already_used/i
+              .test(codigo+' '+detalle);
+            throw err;
+          }
+          return d;
         });
-        return r.json();
       })
       .then(function(s){
-        guardarSesion({access_token:s.access_token,
-          refresh_token:s.refresh_token||sesion.refresh_token});
-      });
+        if(!s.refresh_token)s.refresh_token=refreshUsado;
+        guardarSesion(s);
+      })
+      .then(function(){renovando=null;},function(err){renovando=null;throw err;});
+    return renovando;
   }
   function comprobarSesion(reintentado){
+    var exp=expiracionSesion(sesion);
+    if(!reintentado&&sesion.refresh_token&&exp&&exp<Date.now()+60000){
+      return renovarSesion().then(function(){return comprobarSesion(true);});
+    }
     return fetch(AUTH+'user',{headers:cab({},sesion.access_token)})
       .then(function(r){
         if(r.status===401&&!reintentado){
@@ -2310,8 +2348,7 @@ compañía.</p>
         return r.json();
       })
       .then(function(s){
-        guardarSesion({access_token:s.access_token,
-          refresh_token:s.refresh_token||null});
+        guardarSesion(s);
         try{localStorage.removeItem('libro-code-verifier');}catch(e){}
       });
   }
@@ -2352,14 +2389,14 @@ compañía.</p>
     }).catch(function(err){
       var motivo=String((err&&err.message)||err);
       var previo=errorAcceso;errorAcceso='';
-      var vencida=/error 401|error 403|sin-refresh|sesion-vencida/.test(motivo);
+      var vencida=!!(err&&err.definitivo);
       motivo=motivo.replace('sesion-vencida: ','');
       if(vencida)guardarSesion(null);
       var mensaje=entrando
         ?'No se pudo entrar con ese enlace ('+motivo+'). Pide uno nuevo aquí abajo.'
         :(vencida
           ?'Tu sesión venció. Pide un enlace nuevo aquí abajo.'
-          :'No se pudo comprobar tu sesión ('+motivo+'). Revisa tu conexión y vuelve a entrar a Estadísticas.');
+          :'No se pudo comprobar tu sesión ahora. Revisa tu conexión y vuelve a entrar a Estadísticas; tu sesión sigue guardada.');
       entrando=false;
       mostrarAcceso((previo?previo+' ':'')+mensaje);
     }).then(function(){comprobando=false;});
@@ -2391,6 +2428,11 @@ compañía.</p>
   function cerrarSesion(){
     var token=sesion&&sesion.access_token;
     guardarSesion(null);
+    try{
+      localStorage.removeItem('libro-code-verifier');
+      localStorage.removeItem('autor');
+    }catch(e){}
+    if(btnEst)btnEst.hidden=true;
     mostrarAcceso('Sesión cerrada.');
     if(token){
       fetch(AUTH+'logout',{method:'POST',headers:cab({},token)}).catch(function(){});
