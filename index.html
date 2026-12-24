@@ -349,6 +349,17 @@ ol.est-lista li::before{counter-increment:est;content:counter(est);font-family:v
 .est-actualizar{min-height:54px;padding:12px 34px;margin-top:44px;border-radius:999px;border:1px solid var(--amber2);
   background:var(--amber2);color:#1d1206;font-family:var(--sans);font-size:1.05rem;font-weight:700;cursor:pointer}
 .est-actualizar:disabled{opacity:.55;cursor:default}
+.estadisticas [hidden]{display:none!important}
+.est-acceso{max-width:460px}
+.est-acceso form{display:grid;gap:12px;margin-top:8px}
+.est-acceso label{font-family:var(--sans);font-size:1rem;font-weight:700}
+.est-acceso input{width:100%;min-height:56px;padding:14px 20px;border:1px solid var(--line);border-radius:999px;
+  background:var(--card);color:var(--ink);font-family:var(--sans);font-size:1.05rem}
+.est-acceso input:focus{outline:2px solid var(--amber2);outline-offset:1px}
+.est-acceso .est-actualizar{margin-top:4px}
+.est-salir{min-height:54px;padding:12px 30px;margin:44px 0 0 10px;border-radius:999px;border:1px solid var(--line);
+  background:none;color:var(--ink);font-family:var(--sans);font-size:1.05rem;font-weight:600;cursor:pointer}
+.est-acceso .est-salir{margin:18px 0 0}
 @media print{.estadisticas{display:none}}
 
 </style>
@@ -1353,6 +1364,18 @@ compañía.</p>
 <section class="estadisticas" id="estadisticas" hidden aria-label="Estadísticas del libro">
   <div class="est-in">
     <a class="est-volver" href="#indice">‹ Volver al libro</a>
+    <div class="est-acceso" id="est-acceso" hidden>
+      <h2>Estadísticas del autor</h2>
+      <p class="est-intro">Este espacio es solo para ti. Escribe tu correo y te envío un enlace para entrar, sin contraseña.</p>
+      <p class="est-estado" id="est-acceso-estado" aria-live="polite"></p>
+      <form id="est-acceso-form">
+        <label for="est-correo">Tu correo</label>
+        <input type="email" id="est-correo" name="correo" autocomplete="email" inputmode="email" placeholder="tucorreo@ejemplo.com" required>
+        <button type="submit" class="est-actualizar" id="est-enviar-enlace">Enviarme el enlace</button>
+      </form>
+      <button type="button" class="est-salir" id="est-salir-acceso" hidden>Cerrar sesión</button>
+    </div>
+    <div id="est-datos" hidden>
     <h2>Estadísticas del libro</h2>
     <p class="est-intro">Visitas, lecturas y reacciones de tus lectores.</p>
     <p class="est-estado" id="est-estado" aria-live="polite"></p>
@@ -1370,6 +1393,8 @@ compañía.</p>
     <h3>Comentarios recientes</h3>
     <ul class="est-com" id="est-comentarios-recientes"></ul>
     <button type="button" class="est-actualizar" id="est-actualizar">Actualizar</button>
+    <button type="button" class="est-salir" id="est-salir">Cerrar sesión</button>
+    </div>
   </div>
 </section>
 
@@ -1397,13 +1422,58 @@ compañía.</p>
   var SB='https://xmonzhoulnwhpskcfmma.supabase.co/rest/v1/';
   var KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhtb256aG91bG53aHBza2NmbW1hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxMTMyMTMsImV4cCI6MjExMjY4OTIxM30.i_5fIGnHGgHoEbcQyE2uLJfPy38RpRlkWcrYvbwkH4w';
   var REACCIONES=[['megusta','\uD83D\uDC4D','Me gusta','azul'],['corazon','\u2764\uFE0F','Me encanta','rojo'],['importa','\uD83E\uDD70','Me importa','cara'],['divierte','\uD83D\uDE02','Me divierte','cara'],['asombra','\uD83D\uDE2E','Me asombra','cara'],['triste','\uD83D\uDE22','Me entristece','cara']];
-  function cab(extra){var h={'apikey':KEY,'Authorization':'Bearer '+KEY};for(var k in extra)h[k]=extra[k];return h;}
+  function cab(extra,token){var h={'apikey':KEY,'Authorization':'Bearer '+(token||KEY)};for(var k in extra)h[k]=extra[k];return h;}
   function pedir(ruta,opciones){
     opciones=opciones||{};opciones.headers=cab(opciones.headers||{});
     return fetch(SB+ruta,opciones).then(function(r){
       if(!r.ok)throw new Error(r.status);
       return r.status===204?null:r.json();
     });
+  }
+  /* Sesión del autor (Supabase Auth) para proteger las estadísticas.
+     Al volver del enlace del correo, el token llega en el hash: se guarda
+     en este teléfono y el hash queda limpio en #estadisticas. */
+  var AUTH=SB.replace('/rest/v1/','/auth/v1/');
+  var CORREOS_AUTOR=['caleromaynor7@gmail.com','urcymartinez@gmail.com'];
+  var sesion=null,errorAcceso='';
+  try{sesion=JSON.parse(localStorage.getItem('libro-sesion'));}catch(e){}
+  if(location.hash.indexOf('access_token=')>=0||location.hash.indexOf('error=')>=0){
+    var params={};
+    location.hash.slice(1).split('&').forEach(function(par){
+      var i=par.indexOf('=');
+      if(i>0)params[par.slice(0,i)]=decodeURIComponent(par.slice(i+1).replace(/\+/g,' '));
+    });
+    if(params.access_token){
+      sesion={access_token:params.access_token,refresh_token:params.refresh_token||null};
+      try{localStorage.setItem('libro-sesion',JSON.stringify(sesion));}catch(e){}
+    }else if(params.error){
+      errorAcceso='Ese enlace ya no sirve. Pide uno nuevo aquí abajo.';
+    }
+    try{history.replaceState(null,'','#estadisticas');}
+    catch(e){location.hash='#estadisticas';}
+  }
+  function guardarSesion(s){
+    sesion=s;
+    try{
+      if(s)localStorage.setItem('libro-sesion',JSON.stringify(s));
+      else localStorage.removeItem('libro-sesion');
+    }catch(e){}
+  }
+  function correoDeSesion(){
+    if(!sesion||!sesion.access_token)return '';
+    try{
+      var parte=sesion.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
+      while(parte.length%4)parte+='=';
+      return (JSON.parse(atob(parte)).email||'').toLowerCase();
+    }catch(e){return '';}
+  }
+  function esAutor(){
+    try{return localStorage.getItem('autor')==='1';}catch(e){return false;}
+  }
+  /* Si este teléfono ya entró con la cuenta del autor, es el autor:
+     sus entradas no se cuentan como visitas. */
+  if(CORREOS_AUTOR.indexOf(correoDeSesion())>=0){
+    try{localStorage.setItem('autor','1');}catch(e){}
   }
   function guardar(id,valor){try{localStorage.setItem('libro-reaccion-'+id,JSON.stringify(valor));}catch(e){}}
   function leer(id){try{return JSON.parse(localStorage.getItem('libro-reaccion-'+id));}catch(e){return null;}}
@@ -1966,7 +2036,7 @@ compañía.</p>
 
   /* Visitas y poemas m\u00E1s le\u00EDdos. Nunca bloquean la lectura si algo falla.
      La p\u00E1gina de estad\u00EDsticas se abre con #estadisticas, sin enlace visible,
-     y abrirla no cuenta como visita. */
+     y abrirla no cuenta como visita. Las entradas del autor tampoco cuentan. */
   var enEstadisticas=location.hash==='#estadisticas';
   var paisPromesa=null;
   function obtenerPais(){
@@ -1989,6 +2059,7 @@ compañía.</p>
     return paisPromesa;
   }
   function registrarVisita(poema){
+    if(esAutor())return;
     var espera=new Promise(function(res){setTimeout(function(){res(null);},3500);});
     Promise.race([obtenerPais(),espera]).then(function(pais){
       return pedir('libro_visitas',{method:'POST',
@@ -1998,7 +2069,7 @@ compañía.</p>
   }
   var registroActivo=false;
   function activarRegistro(){
-    if(registroActivo)return;registroActivo=true;
+    if(registroActivo||esAutor())return;registroActivo=true;
     registrarVisita(null);
     if('IntersectionObserver' in window){
       var vistos={};
@@ -2027,10 +2098,10 @@ compañía.</p>
   for(var k=0;k<piezas.length;k++){
     titulos[piezas[k].id]=(piezas[k].querySelector('.pieza-t')||{}).textContent||piezas[k].id;
   }
-  function traerTodo(ruta){
+  function traerTodo(ruta,token){
     var filas=[];
     function pagina(desde){
-      return fetch(SB+ruta,{headers:cab({'Range-Unit':'items','Range':desde+'-'+(desde+999)})})
+      return fetch(SB+ruta,{headers:cab({'Range-Unit':'items','Range':desde+'-'+(desde+999)},token)})
         .then(function(r){if(!r.ok)throw new Error(r.status);return r.json();})
         .then(function(lote){
           filas=filas.concat(lote||[]);
@@ -2065,14 +2136,14 @@ compañía.</p>
     return Object.keys(mapa).map(function(clave){return[clave,mapa[clave]];})
       .sort(function(a,b){return b[1]-a[1]||a[0].localeCompare(b[0],'es');});
   }
-  var cargandoEst=false;
+  var cargandoEst=false,autorVerificado=false;
   function cargarEstadisticas(){
-    if(cargandoEst)return;cargandoEst=true;
+    if(cargandoEst||!autorVerificado||!sesion)return;cargandoEst=true;
     var estado=document.getElementById('est-estado');
     var btn=document.getElementById('est-actualizar');
     estado.textContent='Cargando\u2026';btn.disabled=true;
     Promise.all([
-      traerTodo('libro_visitas?select=poema,pais&order=creado.asc'),
+      traerTodo('libro_visitas?select=poema,pais&order=creado.asc',sesion.access_token),
       traerTodo('libro_reacciones?select=poema,reaccion&order=id.asc'),
       contar('libro_comentarios?select=id&poema=neq.__prueba__&limit=1'),
       pedir('libro_comentarios?select=poema,nombre,comentario,creado&poema=neq.__prueba__&order=creado.desc&limit=20')
@@ -2151,15 +2222,108 @@ compañía.</p>
       if(toques>=5){toques=0;activarAutor();location.hash='#estadisticas';}
     });
   }
+  /* Entrada del autor: sin sesión con su correo no se muestran datos */
+  var cajaAcceso=document.getElementById('est-acceso');
+  var cajaDatos=document.getElementById('est-datos');
+  var estadoAcceso=document.getElementById('est-acceso-estado');
+  var btnSalirAcceso=document.getElementById('est-salir-acceso');
+  function mostrarAcceso(mensaje){
+    autorVerificado=false;
+    cajaDatos.hidden=true;
+    cajaAcceso.hidden=false;
+    btnSalirAcceso.hidden=!(sesion&&sesion.access_token);
+    estadoAcceso.textContent=mensaje||'';
+  }
+  function renovarSesion(){
+    if(!sesion||!sesion.refresh_token)return Promise.reject(new Error('sin-refresh'));
+    return fetch(AUTH+'token?grant_type=refresh_token',{method:'POST',
+      headers:{'apikey':KEY,'Content-Type':'application/json'},
+      body:JSON.stringify({refresh_token:sesion.refresh_token})})
+      .then(function(r){if(!r.ok)throw new Error('401');return r.json();})
+      .then(function(s){
+        guardarSesion({access_token:s.access_token,
+          refresh_token:s.refresh_token||sesion.refresh_token});
+      });
+  }
+  function comprobarSesion(reintentado){
+    return fetch(AUTH+'user',{headers:cab({},sesion.access_token)})
+      .then(function(r){
+        if(r.status===401&&!reintentado){
+          return renovarSesion().then(function(){return comprobarSesion(true);});
+        }
+        if(!r.ok)throw new Error(r.status);
+        return r.json();
+      });
+  }
+  var comprobando=false;
+  function revisarSesion(){
+    if(!sesion||!sesion.access_token){
+      mostrarAcceso(errorAcceso);errorAcceso='';return;
+    }
+    if(comprobando)return;comprobando=true;
+    mostrarAcceso('Comprobando tu sesión…');
+    comprobarSesion(false).then(function(usuario){
+      var correo=((usuario&&usuario.email)||'').toLowerCase();
+      if(CORREOS_AUTOR.indexOf(correo)<0){
+        mostrarAcceso('Esta cuenta no es la del autor.');
+        return;
+      }
+      autorVerificado=true;
+      activarAutor();
+      cajaAcceso.hidden=true;
+      cajaDatos.hidden=false;
+      cargarEstadisticas();
+    }).catch(function(err){
+      if(String(err&&err.message)==='401'||String(err&&err.message)==='sin-refresh'){
+        guardarSesion(null);
+        mostrarAcceso('Tu sesión venció. Pide un enlace nuevo aquí abajo.');
+      }else{
+        mostrarAcceso('No se pudo comprobar tu sesión. Revisa tu conexión y vuelve a entrar a Estadísticas.');
+      }
+    }).then(function(){comprobando=false;});
+  }
+  document.getElementById('est-acceso-form').addEventListener('submit',function(ev){
+    ev.preventDefault();
+    var correo=document.getElementById('est-correo').value.trim().toLowerCase();
+    if(CORREOS_AUTOR.indexOf(correo)<0){
+      estadoAcceso.textContent='Ese correo no es el del autor. Revisa e inténtalo de nuevo.';
+      return;
+    }
+    var btn=document.getElementById('est-enviar-enlace');
+    btn.disabled=true;
+    estadoAcceso.textContent='Enviando el enlace…';
+    fetch(AUTH+'otp?redirect_to='+encodeURIComponent(
+        'https://lo-cotidiano-tiene-filo.vercel.app/#estadisticas'),
+      {method:'POST',
+       headers:{'apikey':KEY,'Content-Type':'application/json'},
+       body:JSON.stringify({email:correo})})
+      .then(function(r){if(!r.ok)throw new Error(r.status);})
+      .then(function(){
+        estadoAcceso.textContent='Te envié un enlace a tu correo. Ábrelo en este teléfono para entrar a tus estadísticas.';
+      })
+      .catch(function(){
+        estadoAcceso.textContent='No se pudo enviar el enlace. Revisa tu conexión e inténtalo de nuevo.';
+      })
+      .then(function(){btn.disabled=false;});
+  });
+  function cerrarSesion(){
+    var token=sesion&&sesion.access_token;
+    guardarSesion(null);
+    mostrarAcceso('Sesión cerrada.');
+    if(token){
+      fetch(AUTH+'logout',{method:'POST',headers:cab({},token)}).catch(function(){});
+    }
+  }
+  document.getElementById('est-salir').addEventListener('click',cerrarSesion);
+  btnSalirAcceso.addEventListener('click',cerrarSesion);
   var estVisible=false;
   function revisarHash(){
     var mostrar=location.hash==='#estadisticas';
-    if(mostrar)activarAutor();
     cajaEst.hidden=!mostrar;
     document.body.style.overflow=mostrar?'hidden':'';
     if(mostrar){
       cajaEst.scrollTop=0;
-      cargarEstadisticas();
+      revisarSesion();
     }else{
       activarRegistro();
       if(estVisible&&location.hash.length>1){
