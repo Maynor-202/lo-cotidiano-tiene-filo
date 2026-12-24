@@ -160,6 +160,37 @@ article{scroll-margin-top:76px}
 footer{border-top:1px solid var(--line);text-align:center;padding:26px 22px 40px;color:var(--ink2);font-size:1rem}
 footer .fa{font-family:var(--sans);letter-spacing:.22em;text-transform:uppercase;font-size:.8rem;color:var(--ink)}
 @media print{.bar,#progress,.cover-btns{display:none} .pieza{break-inside:avoid}}
+/* Reacciones y comentarios */
+.social{margin-top:28px}
+.social-q{font-family:var(--sans);font-size:.8rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);margin:0 0 12px}
+.reacciones{display:flex;gap:10px;flex-wrap:wrap}
+.reaccion{display:inline-flex;align-items:center;gap:8px;min-height:50px;padding:10px 18px;border-radius:999px;
+  border:1px solid var(--line);background:var(--card);color:var(--ink);font-family:var(--sans);
+  font-size:1.25rem;cursor:pointer}
+.reaccion .rc{font-size:.98rem;font-weight:700;color:var(--ink2);min-width:1ch}
+.reaccion[aria-pressed="true"]{border-color:var(--amber2);background:color-mix(in srgb,var(--amber2) 22%,var(--card))}
+.reaccion[aria-pressed="true"] .rc{color:var(--ink)}
+.reaccion:disabled{opacity:.55;cursor:default}
+.comentarios{margin-top:30px}
+.comentarios h4{font-family:var(--disp);font-size:1.5rem;font-weight:700;margin:0 0 14px}
+.comentarios h4 span{color:var(--amber)}
+.com-lista{list-style:none;margin:0 0 20px;padding:0}
+.com-lista li{border-top:1px solid var(--line);padding:14px 2px}
+.com-meta{font-family:var(--sans);font-size:.85rem;color:var(--ink2);margin:0 0 5px}
+.com-meta b{color:var(--ink);font-size:.92rem}
+.com-texto{font-size:1.08rem;line-height:1.65;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.com-vacio{color:var(--ink2);font-style:italic;font-size:1.05rem;margin:0 0 20px}
+.com-form{display:grid;gap:10px}
+.com-form input,.com-form textarea{width:100%;padding:13px 15px;border:1px solid var(--line);border-radius:12px;
+  background:var(--card);color:var(--ink);font-family:var(--serif);font-size:1.08rem}
+.com-form textarea{min-height:84px;resize:vertical}
+.com-form input:focus,.com-form textarea:focus{outline:2px solid var(--amber2);outline-offset:1px}
+.com-btn{justify-self:start;min-height:50px;padding:12px 30px;border-radius:999px;border:1px solid var(--amber2);
+  background:var(--amber2);color:#1d1206;font-family:var(--sans);font-size:1rem;font-weight:700;cursor:pointer}
+.com-btn:disabled{opacity:.55;cursor:default}
+.com-estado{font-family:var(--sans);font-size:.92rem;color:var(--ink2);margin:0;min-height:1.2em}
+@media print{.social{display:none}}
+
 </style>
 <link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#1c140e"><link rel="apple-touch-icon" href="/icon-192.png"></head>
 <body>
@@ -1174,6 +1205,170 @@ compañía.</p>
   }
   document.getElementById('mas').addEventListener('click',function(){setFs(0.07);});
   document.getElementById('menos').addEventListener('click',function(){setFs(-0.07);});
+})();
+</script>
+
+<script>
+(function(){
+  var SB='https://xmonzhoulnwhpskcfmma.supabase.co/rest/v1/';
+  var KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhtb256aG91bG53aHBza2NmbW1hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxMTMyMTMsImV4cCI6MjExMjY4OTIxM30.i_5fIGnHGgHoEbcQyE2uLJfPy38RpRlkWcrYvbwkH4w';
+  var REACCIONES=[['corazon','\u2764\uFE0F','Me encanta'],['aplauso','\uD83D\uDC4F','Aplauso'],['triste','\uD83D\uDE22','Me duele'],['fuego','\uD83D\uDD25','Fuego']];
+  function cab(extra){var h={'apikey':KEY,'Authorization':'Bearer '+KEY};for(var k in extra)h[k]=extra[k];return h;}
+  function pedir(ruta,opciones){
+    opciones=opciones||{};opciones.headers=cab(opciones.headers||{});
+    return fetch(SB+ruta,opciones).then(function(r){
+      if(!r.ok)throw new Error(r.status);
+      return r.status===204?null:r.json();
+    });
+  }
+  function guardar(id,valor){try{localStorage.setItem('libro-reaccion-'+id,JSON.stringify(valor));}catch(e){}}
+  function leer(id){try{return JSON.parse(localStorage.getItem('libro-reaccion-'+id));}catch(e){return null;}}
+  function miToken(){
+    var t=null;try{t=localStorage.getItem('libro-token');}catch(e){}
+    if(!t){t=Math.random().toString(36).slice(2,10);try{localStorage.setItem('libro-token',t);}catch(e){}}
+    return t;
+  }
+  function el(tag,clase,texto){var n=document.createElement(tag);if(clase)n.className=clase;if(texto!=null)n.textContent=texto;return n;}
+
+  function montar(art){
+    var id=art.id; if(!id)return;
+    var sinopsis=art.querySelector('.sinopsis'); if(!sinopsis)return;
+    var titulo=(art.querySelector('.pieza-t')||{}).textContent||id;
+
+    var social=el('div','social');
+    social.appendChild(el('p','social-q','\u00BFQu\u00E9 te dej\u00F3 este poema?'));
+    var fila=el('div','reacciones');
+    var botones={},conteos={};
+    var mia=leer(id);
+    REACCIONES.forEach(function(r){
+      var b=el('button','reaccion');b.type='button';
+      b.setAttribute('aria-pressed',mia&&mia.r===r[0]?'true':'false');
+      b.setAttribute('aria-label',r[2]+' en \u00AB'+titulo+'\u00BB');
+      b.appendChild(el('span',null,r[1]));
+      var c=el('span','rc','\u00B7');b.appendChild(c);
+      botones[r[0]]=b;conteos[r[0]]=c;fila.appendChild(b);
+      b.addEventListener('click',function(){reaccionar(r[0]);});
+    });
+    social.appendChild(fila);
+
+    var caja=el('div','comentarios');
+    var h=el('h4',null,'Comentarios ');var hN=el('span',null,'');h.appendChild(hN);caja.appendChild(h);
+    var lista=el('ul','com-lista');caja.appendChild(lista);
+    var vacio=el('p','com-vacio','Todav\u00EDa no hay comentarios. S\u00E9 la primera persona en dejar uno.');
+    vacio.hidden=true;caja.appendChild(vacio);
+
+    var form=el('form','com-form');
+    var inNombre=el('input');inNombre.type='text';inNombre.maxLength=60;
+    inNombre.placeholder='Tu nombre (opcional)';inNombre.autocomplete='name';
+    inNombre.setAttribute('aria-label','Tu nombre (opcional)');
+    var inTexto=el('textarea');inTexto.maxLength=1000;inTexto.required=true;
+    inTexto.placeholder='Escribe tu comentario\u2026';
+    inTexto.setAttribute('aria-label','Tu comentario sobre \u00AB'+titulo+'\u00BB');
+    var btn=el('button','com-btn','Comentar');btn.type='submit';
+    var estado=el('p','com-estado');estado.setAttribute('aria-live','polite');
+    form.appendChild(inNombre);form.appendChild(inTexto);form.appendChild(btn);form.appendChild(estado);
+    caja.appendChild(form);
+    social.appendChild(caja);
+    sinopsis.parentNode.insertBefore(social,sinopsis.nextSibling);
+
+    var cargado=false,totalCom=0;
+    function pintarConteos(mapa){
+      REACCIONES.forEach(function(r){conteos[r[0]].textContent=mapa[r[0]]||0;});
+    }
+    function pintarComentario(c,alPrincipio){
+      var li=el('li');
+      var meta=el('p','com-meta');
+      meta.appendChild(el('b',null,(c.nombre||'').trim()||'An\u00F3nimo'));
+      if(c.creado){
+        var f=new Date(c.creado);
+        if(!isNaN(f))meta.appendChild(document.createTextNode(' \u00B7 '+f.toLocaleDateString('es',{day:'numeric',month:'long',year:'numeric'})));
+      }
+      li.appendChild(meta);
+      li.appendChild(el('p','com-texto',c.comentario||''));
+      if(alPrincipio&&lista.firstChild)lista.insertBefore(li,lista.firstChild);
+      else lista.appendChild(li);
+    }
+    function cargar(){
+      if(cargado)return;cargado=true;
+      pedir('libro_reacciones?poema=eq.'+encodeURIComponent(id)+'&select=reaccion&order=id.asc')
+        .then(function(filas){
+          var ultima={},mapa={};
+          (filas||[]).forEach(function(f,i){
+            var partes=String(f.reaccion||'').split(':');
+            ultima[partes[1]||('fila'+i)]=partes[0];
+          });
+          for(var t in ultima)mapa[ultima[t]]=(mapa[ultima[t]]||0)+1;
+          pintarConteos(mapa);
+        })
+        .catch(function(){pintarConteos({});});
+      fetch(SB+'libro_comentarios?poema=eq.'+encodeURIComponent(id)+'&select=nombre,comentario,creado&order=creado.desc&limit=100',
+        {headers:cab({'Prefer':'count=exact'})})
+        .then(function(r){
+          if(!r.ok)throw new Error(r.status);
+          var rango=r.headers.get('content-range')||'';
+          var total=parseInt(rango.split('/')[1],10);
+          return r.json().then(function(filas){return{filas:filas,total:isNaN(total)?null:total};});
+        })
+        .then(function(res){
+          var filas=res.filas||[];totalCom=res.total==null?filas.length:res.total;
+          hN.textContent=totalCom?'('+totalCom+')':'';
+          vacio.hidden=totalCom>0;
+          filas.forEach(function(c){pintarComentario(c,false);});
+        })
+        .catch(function(){vacio.hidden=false;});
+    }
+    function marcar(){
+      REACCIONES.forEach(function(r){
+        botones[r[0]].setAttribute('aria-pressed',mia&&mia.r===r[0]?'true':'false');
+      });
+    }
+    function sumar(clave,delta){
+      var n=parseInt(conteos[clave].textContent,10);
+      if(!isNaN(n))conteos[clave].textContent=Math.max(0,n+delta);
+    }
+    function reaccionar(clave){
+      if(mia&&mia.r===clave)return;
+      var anterior=mia;
+      mia={r:clave,id:anterior?anterior.id:null};
+      marcar();sumar(clave,1);if(anterior)sumar(anterior.r,-1);
+      guardar(id,mia);
+      function deshacer(){
+        mia=anterior;marcar();sumar(clave,-1);if(anterior)sumar(anterior.r,1);
+        guardar(id,mia);
+      }
+      pedir('libro_reacciones',{method:'POST',
+        headers:{'Content-Type':'application/json','Prefer':'return=minimal'},
+        body:JSON.stringify({poema:id,reaccion:clave+':'+miToken()})})
+        .catch(deshacer);
+    }
+    form.addEventListener('submit',function(ev){
+      ev.preventDefault();
+      var texto=inTexto.value.trim();if(!texto)return;
+      var nombre=inNombre.value.trim();
+      btn.disabled=true;estado.textContent='Enviando\u2026';
+      pedir('libro_comentarios',{method:'POST',
+        headers:{'Content-Type':'application/json','Prefer':'return=representation'},
+        body:JSON.stringify({poema:id,nombre:nombre||null,comentario:texto})})
+        .then(function(filas){
+          var c=(filas&&filas[0])||{nombre:nombre,comentario:texto,creado:new Date().toISOString()};
+          pintarComentario(c,true);
+          totalCom++;hN.textContent='('+totalCom+')';vacio.hidden=true;
+          inTexto.value='';estado.textContent='Gracias por tu comentario.';
+        })
+        .catch(function(){estado.textContent='No se pudo enviar. Revisa tu conexi\u00F3n e int\u00E9ntalo otra vez.';})
+        .then(function(){btn.disabled=false;});
+    });
+
+    if('IntersectionObserver' in window){
+      var obs=new IntersectionObserver(function(entradas){
+        entradas.forEach(function(e){if(e.isIntersecting){cargar();obs.disconnect();}});
+      },{rootMargin:'700px 0px'});
+      obs.observe(social);
+    }else{cargar();}
+  }
+
+  var piezas=document.querySelectorAll('article.pieza');
+  for(var i=0;i<piezas.length;i++)montar(piezas[i]);
 })();
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js')</script></body>
