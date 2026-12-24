@@ -191,6 +191,33 @@ footer .fa{font-family:var(--sans);letter-spacing:.22em;text-transform:uppercase
 .com-estado{font-family:var(--sans);font-size:.92rem;color:var(--ink2);margin:0;min-height:1.2em}
 @media print{.social{display:none}}
 
+/* Estadísticas (solo con #estadisticas, sin enlace visible) */
+.estadisticas{position:fixed;inset:0;z-index:80;overflow-y:auto;background:var(--bg);color:var(--ink)}
+.est-in{max-width:780px;margin:0 auto;padding:34px 22px 70px}
+.est-volver{display:inline-flex;align-items:center;min-height:50px;padding:10px 22px;border-radius:999px;
+  border:1px solid var(--amber);color:var(--ink);font-family:var(--sans);font-size:1rem;font-weight:600;text-decoration:none}
+.estadisticas h2{font-family:var(--disp);font-size:2.7rem;font-weight:700;line-height:1.1;margin:30px 0 8px}
+.est-intro{color:var(--ink2);font-size:1.2rem;margin:0 0 34px}
+.est-estado{font-family:var(--sans);font-size:1.05rem;color:var(--ink2);margin:0 0 20px;min-height:1.3em}
+.est-cifra{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:24px 26px;margin:0 0 16px;text-align:center}
+.est-cifra b{display:block;font-family:var(--disp);font-size:4.2rem;font-weight:700;line-height:1;color:var(--amber)}
+.est-cifra span{font-family:var(--sans);font-size:.95rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--ink2)}
+.est-dos{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.est-dos .est-cifra b{font-size:3rem}
+@media(max-width:480px){.est-dos{grid-template-columns:1fr 1fr;gap:10px}.est-dos .est-cifra{padding:18px 8px}}
+.estadisticas h3{font-family:var(--disp);font-size:2rem;font-weight:700;margin:44px 0 6px}
+.est-lista{list-style:none;margin:0;padding:0;counter-reset:est}
+.est-lista li{display:flex;align-items:baseline;gap:14px;border-top:1px solid var(--line);padding:14px 2px;font-size:1.3rem}
+.est-lista .est-n{flex:1}
+.est-lista b{font-family:var(--sans);font-size:1.25rem;color:var(--amber)}
+ol.est-lista li::before{counter-increment:est;content:counter(est);font-family:var(--disp);font-weight:700;
+  color:var(--amber);min-width:1.6em;text-align:right}
+.est-lista .est-vacio{color:var(--ink2);font-style:italic}
+.est-actualizar{min-height:54px;padding:12px 34px;margin-top:44px;border-radius:999px;border:1px solid var(--amber2);
+  background:var(--amber2);color:#1d1206;font-family:var(--sans);font-size:1.05rem;font-weight:700;cursor:pointer}
+.est-actualizar:disabled{opacity:.55;cursor:default}
+@media print{.estadisticas{display:none}}
+
 </style>
 <link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#1c140e"><link rel="apple-touch-icon" href="/icon-192.png"></head>
 <body>
@@ -1189,6 +1216,25 @@ compañía.</p>
   <p>Poesía y reflexiones · Uduley CM</p>
 </footer>
 
+<section class="estadisticas" id="estadisticas" hidden aria-label="Estadísticas del libro">
+  <div class="est-in">
+    <a class="est-volver" href="#indice">‹ Volver al libro</a>
+    <h2>Estadísticas del libro</h2>
+    <p class="est-intro">Visitas, lecturas y reacciones de tus lectores.</p>
+    <p class="est-estado" id="est-estado" aria-live="polite"></p>
+    <div class="est-cifra"><b id="est-visitas">·</b><span>Visitas al libro</span></div>
+    <div class="est-dos">
+      <div class="est-cifra"><b id="est-reacciones">·</b><span>Reacciones</span></div>
+      <div class="est-cifra"><b id="est-comentarios">·</b><span>Comentarios</span></div>
+    </div>
+    <h3>Poemas más leídos</h3>
+    <ol class="est-lista" id="est-poemas"></ol>
+    <h3>Países de quienes entran</h3>
+    <ul class="est-lista" id="est-paises"></ul>
+    <button type="button" class="est-actualizar" id="est-actualizar">Actualizar</button>
+  </div>
+</section>
+
 <script>
 (function(){
   var bar=document.getElementById('progress');
@@ -1369,6 +1415,169 @@ compañía.</p>
 
   var piezas=document.querySelectorAll('article.pieza');
   for(var i=0;i<piezas.length;i++)montar(piezas[i]);
+
+  /* Visitas y poemas m\u00E1s le\u00EDdos. Nunca bloquean la lectura si algo falla.
+     La p\u00E1gina de estad\u00EDsticas se abre con #estadisticas, sin enlace visible,
+     y abrirla no cuenta como visita. */
+  var enEstadisticas=location.hash==='#estadisticas';
+  var paisPromesa=null;
+  function obtenerPais(){
+    if(paisPromesa)return paisPromesa;
+    var guardado=null;
+    try{guardado=sessionStorage.getItem('libro-pais');}catch(e){}
+    if(guardado!==null){paisPromesa=Promise.resolve(guardado||null);return paisPromesa;}
+    paisPromesa=fetch('https://ipapi.co/country_name/')
+      .then(function(r){if(!r.ok)throw new Error(r.status);return r.text();})
+      .then(function(t){
+        var p=(t||'').trim().slice(0,80)||null;
+        if(p&&/[{\n]/.test(p))p=null;
+        try{sessionStorage.setItem('libro-pais',p||'');}catch(e){}
+        return p;
+      })
+      .catch(function(){
+        try{sessionStorage.setItem('libro-pais','');}catch(e){}
+        return null;
+      });
+    return paisPromesa;
+  }
+  function registrarVisita(poema){
+    var espera=new Promise(function(res){setTimeout(function(){res(null);},3500);});
+    Promise.race([obtenerPais(),espera]).then(function(pais){
+      return pedir('libro_visitas',{method:'POST',
+        headers:{'Content-Type':'application/json','Prefer':'return=minimal'},
+        body:JSON.stringify({poema:poema||null,pais:pais||null})});
+    }).catch(function(){});
+  }
+  var registroActivo=false;
+  function activarRegistro(){
+    if(registroActivo)return;registroActivo=true;
+    registrarVisita(null);
+    if('IntersectionObserver' in window){
+      var vistos={};
+      try{
+        (JSON.parse(sessionStorage.getItem('libro-vistos'))||[]).forEach(function(id){vistos[id]=true;});
+      }catch(e){}
+      var obsVisitas=new IntersectionObserver(function(entradas){
+        entradas.forEach(function(e){
+          if(e.isIntersecting&&e.target.id&&!vistos[e.target.id]
+             &&location.hash!=='#estadisticas'){
+            vistos[e.target.id]=true;
+            try{sessionStorage.setItem('libro-vistos',JSON.stringify(Object.keys(vistos)));}catch(err){}
+            obsVisitas.unobserve(e.target);
+            registrarVisita(e.target.id);
+          }
+        });
+      },{threshold:0.1});
+      for(var j=0;j<piezas.length;j++)obsVisitas.observe(piezas[j]);
+    }
+  }
+  if(!enEstadisticas)activarRegistro();
+
+  /* P\u00E1gina de estad\u00EDsticas para Maynor */
+  var cajaEst=document.getElementById('estadisticas');
+  var titulos={};
+  for(var k=0;k<piezas.length;k++){
+    titulos[piezas[k].id]=(piezas[k].querySelector('.pieza-t')||{}).textContent||piezas[k].id;
+  }
+  function traerTodo(ruta){
+    var filas=[];
+    function pagina(desde){
+      return fetch(SB+ruta,{headers:cab({'Range-Unit':'items','Range':desde+'-'+(desde+999)})})
+        .then(function(r){if(!r.ok)throw new Error(r.status);return r.json();})
+        .then(function(lote){
+          filas=filas.concat(lote||[]);
+          if(lote&&lote.length===1000)return pagina(desde+1000);
+          return filas;
+        });
+    }
+    return pagina(0);
+  }
+  function contar(ruta){
+    return fetch(SB+ruta,{headers:cab({'Prefer':'count=exact'})})
+      .then(function(r){
+        if(!r.ok)throw new Error(r.status);
+        var total=parseInt((r.headers.get('content-range')||'').split('/')[1],10);
+        return isNaN(total)?0:total;
+      });
+  }
+  function pintarLista(id,pares,vacioTexto){
+    var lista=document.getElementById(id);
+    lista.innerHTML='';
+    if(!pares.length){
+      var liV=el('li','est-vacio',vacioTexto);lista.appendChild(liV);return;
+    }
+    pares.forEach(function(par){
+      var li=el('li');
+      li.appendChild(el('span','est-n',par[0]));
+      li.appendChild(el('b',null,par[1].toLocaleString('es-MX')));
+      lista.appendChild(li);
+    });
+  }
+  function ordenar(mapa){
+    return Object.keys(mapa).map(function(clave){return[clave,mapa[clave]];})
+      .sort(function(a,b){return b[1]-a[1]||a[0].localeCompare(b[0],'es');});
+  }
+  var cargandoEst=false;
+  function cargarEstadisticas(){
+    if(cargandoEst)return;cargandoEst=true;
+    var estado=document.getElementById('est-estado');
+    var btn=document.getElementById('est-actualizar');
+    estado.textContent='Cargando\u2026';btn.disabled=true;
+    Promise.all([
+      traerTodo('libro_visitas?select=poema,pais&order=creado.asc'),
+      traerTodo('libro_reacciones?select=poema,reaccion&order=id.asc'),
+      contar('libro_comentarios?select=id&poema=neq.__prueba__&limit=1')
+    ]).then(function(res){
+      var visitas=0,lecturas={},paises={};
+      (res[0]||[]).forEach(function(f){
+        if(!f.poema){
+          visitas++;
+          var pais=(f.pais||'').trim()||'Sin dato';
+          paises[pais]=(paises[pais]||0)+1;
+        }else if(f.poema!=='__prueba__'){
+          var titulo=titulos[f.poema]||f.poema;
+          lecturas[titulo]=(lecturas[titulo]||0)+1;
+        }
+      });
+      var ultima={};
+      (res[1]||[]).forEach(function(f,i){
+        if(!f.poema||f.poema==='__prueba__')return;
+        var partes=String(f.reaccion||'').split(':');
+        ultima[f.poema+'|'+(partes[1]||('fila'+i))]=partes[0];
+      });
+      document.getElementById('est-visitas').textContent=visitas.toLocaleString('es-MX');
+      document.getElementById('est-reacciones').textContent=Object.keys(ultima).length.toLocaleString('es-MX');
+      document.getElementById('est-comentarios').textContent=res[2].toLocaleString('es-MX');
+      pintarLista('est-poemas',ordenar(lecturas).slice(0,15),
+        'Todav\u00EDa no hay lecturas registradas.');
+      pintarLista('est-paises',ordenar(paises),
+        'Todav\u00EDa no hay visitas registradas.');
+      estado.textContent=(visitas===0&&Object.keys(lecturas).length===0)
+        ?'Todav\u00EDa no hay visitas registradas. Cuando alguien entre al libro, aparecer\u00E1 aqu\u00ED.':'';
+    }).catch(function(){
+      estado.textContent='No se pudieron cargar las estad\u00EDsticas. Revisa tu conexi\u00F3n y toca Actualizar.';
+    }).then(function(){cargandoEst=false;btn.disabled=false;});
+  }
+  var estVisible=false;
+  function revisarHash(){
+    var mostrar=location.hash==='#estadisticas';
+    cajaEst.hidden=!mostrar;
+    document.body.style.overflow=mostrar?'hidden':'';
+    if(mostrar){
+      cajaEst.scrollTop=0;
+      cargarEstadisticas();
+    }else{
+      activarRegistro();
+      if(estVisible&&location.hash.length>1){
+        var destino=document.getElementById(location.hash.slice(1));
+        if(destino)destino.scrollIntoView();
+      }
+    }
+    estVisible=mostrar;
+  }
+  document.getElementById('est-actualizar').addEventListener('click',cargarEstadisticas);
+  addEventListener('hashchange',revisarHash);
+  revisarHash();
 })();
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js')</script></body>
